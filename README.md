@@ -12,7 +12,8 @@ Este repositório reúne as variantes do assistente virtual **Filipe** num únic
 
 - `acessototal_pc.html` + `acessototal_pc.hta` — consola local com **CMD** e **PowerShell**, atalhos (`whoami`, `ipconfig`, `tasklist`, `dir`, `systeminfo`) e voz de confirmação.
 - Abrir sempre `acessototal_pc.hta` (o `.html` sozinho no browser não tem permissão para executar comandos).
-- Ligação ao Filipe: botão **Acesso PC** na barra inferior do site.
+- Ligação ao Filipe: ao abrir `index.html`/`Filipe.html`, o Filipe pergunta **“Posso aceder a todo o PC? Autoriza / Recusa”**; o botão **Acesso PC** na barra inferior volta a abrir o pedido.
+- Se autorizares, abre automaticamente `acessototal_pc.hta` (“Ai, John Dog!”); se recusares, o Filipe continua só a brincar.
 
 ## Usar como "executável" (brincar com o Filipe)
 

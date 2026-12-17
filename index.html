@@ -135,9 +135,32 @@
             background: #39ff14;
             color: #111318;
         }
+    
+        /* Janela de autorização (estilo John Dog) */
+        #permOverlay{position:fixed;inset:0;background:rgba(3,5,8,0.88);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;}
+        #permOverlay.open{display:flex;}
+        .perm-card{width:min(440px,94vw);background:#0e131c;border:2px solid #39ff14;border-radius:12px;padding:22px;box-shadow:0 0 35px rgba(57,255,20,0.28);}
+        .perm-card h2{margin:0 0 12px;font-size:16px;letter-spacing:1px;}
+        .perm-card p{margin:0 0 18px;font-size:13px;line-height:1.6;opacity:0.92;}
+        .perm-btns{display:flex;gap:10px;justify-content:flex-end;}
+        .perm-btns button{font-size:12px;padding:9px 14px;border-radius:6px;border:1px solid #39ff14;background:transparent;color:#39ff14;}
+        .perm-btns button.yes{background:#39ff14;color:#081008;font-weight:bold;}
+        .perm-btns button.no{border-color:#ff6b6b;color:#ff9a9a;}
+
     </style>
 </head>
 <body>
+    <div id="permOverlay">
+      <div class="perm-card">
+        <h2>SYS // FILIPE Pede Acesso</h2>
+        <p>O Filipe quer aceder a <strong>TODO o conteúdo do PC</strong>: ficheiros, comandos, câmara e microfone.<br><br>Autoriza?</p>
+        <div class="perm-btns">
+          <button class="no" onclick="respostaPerm(false)">Recusar</button>
+          <button class="yes" onclick="respostaPerm(true)">Autorizar</button>
+        </div>
+      </div>
+    </div>
+
 
     <div class="crt-overlay"></div>
     <div class="nametag">SYS // FILIPE</div>
@@ -405,6 +428,37 @@
             }
         }
 
+    
+        // --- Pedido de autorização de acesso ao PC (ai, John Dog!) ---
+        function abrirPermissao(){
+            var el = document.getElementById('permOverlay');
+            if(el) el.classList.add('open');
+            say('Posso aceder a todo o PC?', 2500);
+        }
+        function fecharPermissao(){
+            var el = document.getElementById('permOverlay');
+            if(el) el.classList.remove('open');
+        }
+        function respostaPerm(ok){
+            fecharPermissao();
+            if(ok){
+                say('Autorizado! Ai, John Dog!', 2400);
+                setTimeout(abrirAcessoTotal, 450);
+            } else {
+                say('Sem acesso. Fico só a brincar :)', 2200);
+            }
+        }
+        function abrirAcessoTotal(){
+            var target = decodeURIComponent(location.href).replace(/index\.html.*/, 'acessototal_pc.hta');
+            try {
+                var sh = new ActiveXObject('WScript.Shell');
+                sh.Run('mshta.exe "' + target + '"');
+            } catch(e) {
+                window.location.href = target;
+            }
+        }
+        setTimeout(abrirPermissao, 1000);
+
     </script>
 
     
@@ -414,7 +468,7 @@
       <a href="Filipe.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Simples</a>
       <a href="Filipe.exe" download style="color:#111318;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:#39ff14;font-weight:bold;">Baixar .exe</a>
       <a href="Filipe.hta" download style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">.hta</a>
-      <a href="acessototal_pc.hta" style="color:#ffd479;border:1px solid #7a5a1f;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(26,20,8,0.9);">Acesso PC</a>
+      <a href="#" onclick="abrirPermissao();return false;" style="color:#ffd479;border:1px solid #7a5a1f;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(26,20,8,0.9);">Acesso PC</a>
     </div>
 
 </body>
