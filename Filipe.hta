@@ -1,0 +1,31 @@
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Filipe</title>
+  <HTA:APPLICATION
+    ID="FilipeApp"
+    APPLICATIONNAME="Filipe"
+    BORDER="thin"
+    CAPTION="yes"
+    SHOWINTASKBAR="yes"
+    SINGLEINSTANCE="yes"
+    SYSMENU="yes"
+    WINDOWSTATE="normal"
+    INNERBORDER="no"
+    SCROLL="no"
+    ICON=""
+  />
+  <script>
+    window.resizeTo(540, 760);
+    window.moveTo(
+      Math.max(0, (screen.availWidth - 540) / 2),
+      Math.max(0, (screen.availHeight - 760) / 2)
+    );
+    // Abre a versao principal do Filipe (index.html) na mesma pasta
+    location.href = "index.html";
+  </script>
+</head>
+<body style="background:#111318;color:#39ff14;font-family:Courier New,monospace;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
+  A iniciar o Filipe...
+</body>
+</html>
