@@ -4,18 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Filipe</title>
-    <script src="https://unpkg.com"></script>
     <style>
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
 
+        :root {
+            --accent: #38bdf8;
+            --glow: rgba(56, 189, 248, 0.65);
+            --bg: #0b0f17;
+        }
+
         body {
             margin: 0;
             height: 100dvh;
             width: 100vw;
-            background-color: #111318;
+            background-color: var(--bg);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -25,169 +30,48 @@
             user-select: none;
             touch-action: none;
             cursor: grab;
-            transition: background-color 0.2s;
         }
 
         body:active {
             cursor: grabbing;
         }
 
+        /* Efeito subtil de monitor CRT */
         .crt-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%);
             background-size: 100% 4px;
             pointer-events: none;
             z-index: 10;
         }
 
-        /* Informação do sistema e IP no canto superior esquerdo */
-        .sys-info {
+        /* Etiqueta discreta no canto */
+        .nametag {
             position: fixed;
-            top: 18px;
-            left: 20px;
-            color: #39ff14;
-            font-size: clamp(12px, 2.8vw, 15px);
-            opacity: 0.75;
-            letter-spacing: 1.5px;
-            text-shadow: 0 0 10px #39ff14;
-            z-index: 20;
-            cursor: pointer;
-            line-height: 1.5;
-        }
-
-        .sys-info:hover {
-            opacity: 1;
-        }
-
-        /* Painel de Controlo */
-        .ip-panel {
-            position: fixed;
-            top: 95px;
-            left: 20px;
-            background: rgba(11, 13, 17, 0.96);
-            border: 1px solid #39ff14;
-            padding: 12px;
-            border-radius: 6px;
-            display: none;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 30;
-            width: 295px;
-            max-height: 78dvh;
-            overflow-y: auto;
-            box-shadow: 0 0 20px rgba(57, 255, 20, 0.25);
-        }
-
-        .ip-panel.open {
-            display: flex;
-        }
-
-        .ip-panel input[type="text"] {
-            background: #07080a;
-            border: 1px solid #39ff14;
-            color: #39ff14;
-            padding: 7px 8px;
-            font-family: inherit;
-            font-size: 13px;
-            outline: none;
-            border-radius: 4px;
-            width: 100%;
-        }
-
-        .panel-row {
-            display: flex;
-            gap: 6px;
-        }
-
-        .ip-panel button, .file-label {
-            flex: 1;
-            background: transparent;
-            border: 1px solid #39ff14;
-            color: #39ff14;
-            padding: 6px;
-            font-family: inherit;
-            font-size: 11px;
-            cursor: pointer;
-            border-radius: 4px;
-            text-align: center;
-            display: inline-block;
-        }
-
-        .ip-panel button:hover, .file-label:hover {
-            background: #39ff14;
-            color: #111318;
-        }
-
-        .ip-panel button.danger-btn {
-            border-color: #ff3b3b;
-            color: #ff3b3b;
-        }
-
-        .ip-panel button.danger-btn:hover {
-            background: #ff3b3b;
-            color: #111318;
-        }
-
-        .ip-panel button.recording {
-            background: #ff3b3b;
-            border-color: #ff3b3b;
-            color: #fff;
-            animation: pulseRec 1s infinite;
-        }
-
-        @keyframes pulseRec {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .section-divider {
-            border-top: 1px dashed rgba(57, 255, 20, 0.4);
-            padding-top: 8px;
-            margin-top: 2px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .scan-results {
-            max-height: 120px;
-            overflow-y: auto;
-            font-size: 11px;
-            color: #39ff14;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .scan-item {
-            padding: 5px 6px;
-            border: 1px solid rgba(57, 255, 20, 0.35);
-            border-radius: 3px;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .scan-item:hover {
-            background: rgba(57, 255, 20, 0.2);
+            top: 20px;
+            left: 22px;
+            color: var(--accent);
+            font-size: clamp(13px, 2.8vw, 17px);
+            opacity: 0.4;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px var(--glow);
+            pointer-events: none;
         }
 
         /* Balão de fala do Filipe */
         .speech {
             position: fixed;
-            top: 16%;
-            color: #39ff14;
-            font-size: clamp(16px, 4vw, 26px);
-            text-shadow: 0 0 15px #39ff14;
+            top: 17%;
+            color: var(--accent);
+            font-size: clamp(17px, 4.2vw, 26px);
+            text-shadow: 0 0 15px var(--glow);
             opacity: 0;
             transform: translateY(10px);
             transition: opacity 0.25s ease, transform 0.25s ease;
             text-align: center;
-            padding: 0 20px;
+            padding: 0 24px;
             pointer-events: none;
-            z-index: 15;
         }
 
         .speech.visible {
@@ -200,7 +84,7 @@
             flex-direction: column;
             align-items: center;
             gap: 6vmin;
-            transition: transform 0.18s ease-out;
+            transition: transform 0.16s ease-out;
         }
 
         .eyes {
@@ -213,50 +97,19 @@
             height: 15vmin;
             max-width: 75px;
             max-height: 100px;
-            background-color: #39ff14;
+            background-color: var(--accent);
             border-radius: 50%;
-            box-shadow: 0 0 25px #39ff14;
-            transition: all 0.2s ease;
+            box-shadow: 0 0 28px var(--glow);
+            transition: all 0.18s ease;
         }
 
         .mouth {
             font-size: 12vmin;
             font-weight: bold;
-            color: #39ff14;
-            text-shadow: 0 0 20px #39ff14;
+            color: var(--accent);
+            text-shadow: 0 0 22px var(--glow);
             height: 12vmin;
             line-height: 12vmin;
-        }
-
-        /* Avatar personalizado via Upload */
-        .custom-avatar {
-            display: none;
-            max-width: 55vmin;
-            max-height: 55vmin;
-            border-radius: 16px;
-            border: 2px solid #39ff14;
-            box-shadow: 0 0 25px rgba(57, 255, 20, 0.4);
-            object-fit: contain;
-            pointer-events: none;
-            transition: transform 0.2s ease;
-        }
-
-        .face.has-avatar .eyes,
-        .face.has-avatar .mouth {
-            display: none;
-        }
-
-        .face.has-avatar .custom-avatar {
-            display: block;
-        }
-
-        .face.has-avatar.happy .custom-avatar {
-            transform: scale(1.08) rotate(-3deg);
-        }
-
-        .face.has-avatar.sleepy .custom-avatar {
-            opacity: 0.45;
-            filter: grayscale(80%);
         }
 
         /* Expressões */
@@ -283,74 +136,190 @@
         .surprised .eye {
             transform: scale(1.18);
         }
-
-        @keyframes scanEyes {
-            0% { transform: translateX(-18px); }
-            50% { transform: translateX(18px); }
-            100% { transform: translateX(-18px); }
-        }
-
-        .scanning .eyes {
-            animation: scanEyes 0.8s infinite ease-in-out;
-        }
-
-        /* Efeito visual de brincadeira (Glitch) */
-        @keyframes glitchShake {
-            0% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg); }
-            20% { transform: translate(-8px, 4px) skew(8deg); filter: hue-rotate(90deg); }
-            40% { transform: translate(8px, -4px) skew(-8deg); filter: invert(1); }
-            60% { transform: translate(-5px, -6px) skew(4deg); filter: hue-rotate(220deg); }
-            80% { transform: translate(6px, 5px) skew(-4deg); }
-            100% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg); }
-        }
-
-        body.virus-glitch {
-            background-color: #240505;
-            animation: glitchShake 0.25s infinite;
-        }
-
-        body.virus-glitch .eye {
-            background-color: #ff2a2a;
-            box-shadow: 0 0 30px #ff2a2a;
-        }
-
-        body.virus-glitch .mouth,
-        body.virus-glitch .speech,
-        body.virus-glitch .sys-info {
-            color: #ff2a2a;
-            text-shadow: 0 0 15px #ff2a2a;
-        }
     </style>
 </head>
 <body>
 
     <div class="crt-overlay"></div>
+    <div class="nametag">FILIPE</div>
+    <div class="speech" id="speech"></div>
 
-    <!-- Informação de Rede no canto superior esquerdo -->
-    <div class="sys-info" id="sysInfo" title="Clica para abrir controlos do Filipe">
-        <div>SYS // FILIPE</div>
-        <div id="ipDisplay">PUB: a detetar...</div>
-        <div id="localIpDisplay">LAN: a detetar...</div>
-        <div id="connStatus" style="font-size: 0.8em; opacity: 0.75;">[clica para menu / 192.168.1.88]</div>
+    <div class="face" id="face">
+        <div class="eyes">
+            <div class="eye"></div>
+            <div class="eye"></div>
+        </div>
+        <div class="mouth" id="mouth">◡</div>
     </div>
 
-    <!-- Painel Completo -->
-    <div class="ip-panel" id="ipPanel">
-        <!-- Rede e IPs -->
-        <input type="text" id="targetIpInput" value="192.168.1.88" placeholder="IP destino (ex: 192.168.1.88)" />
-        <div class="panel-row">
-            <button id="connectBtn">Ligar IP</button>
-            <button id="pingBtn">Enviar Olá</button>
-        </div>
+    <script>
+        const face = document.getElementById('face');
+        const mouth = document.getElementById('mouth');
+        const speech = document.getElementById('speech');
 
-        <div class="section-divider">
-            <div class="panel-row">
-                <button id="scanBtn">📡 Varrer Rede</button>
-                <button id="autoLanBtn">⚡ Ligar PC</button>
-            </div>
-            <div class="scan-results" id="scanResults">
-                <div style="opacity: 0.65;">Alvo: DESKTOP-FSK7C12 (192.168.1.88)</div>
-            </div>
+        let isSleeping = false;
+        let kittyMode = false;
+        let isPointerDown = false;
+        let petDistance = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let sleepTimer;
+        let speechTimer;
+        let resetMoodTimer;
+        let audioCtx;
+
+        const petReplies = [
+            "miau~ ♥",
+            "gosto tanto disso!",
+            "prrrrr...",
+            "hehe :3",
+            "mais festinhas!",
+            "que bom!"
+        ];
+
+        // Voz TTS suave em Português
+        function speakTTS(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const cleanText = text.replace(/[~♥:*<>]/g, '').replace('zZz', 'tenho sono');
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'pt-PT';
+                utterance.pitch = 1.15;
+                utterance.rate = 1.05;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+
+        // Bips eletrónicos suaves
+        function playBeep(freq = 520, duration = 0.09, type = 'sine') {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.35, audioCtx.currentTime + duration);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function say(text, duration = 2200) {
+            speech.textContent = text;
+            speech.classList.add('visible');
+            speakTTS(text);
+            clearTimeout(speechTimer);
+            speechTimer = setTimeout(() => {
+                speech.classList.remove('visible');
+            }, duration);
+        }
+
+        function setBaseExpression() {
+            face.className = 'face';
+            if (isSleeping) {
+                face.classList.add('sleepy');
+                mouth.textContent = 'zZz';
+                face.style.transform = 'translate(0, 15px)';
+            } else {
+                mouth.textContent = kittyMode ? 'ω' : '◡';
+            }
+        }
+
+        function resetSleepTimer() {
+            clearTimeout(sleepTimer);
+            sleepTimer = setTimeout(() => {
+                isSleeping = true;
+                setBaseExpression();
+                say("tenho sono... vou descansar", 2500);
+            }, 15000);
+        }
+
+        function wakeUp() {
+            if (!isSleeping) return false;
+            isSleeping = false;
+            face.className = 'face surprised';
+            mouth.textContent = 'o';
+            playBeep(420, 0.12);
+            say("hm? acordei!", 1800);
+            clearTimeout(resetMoodTimer);
+            resetMoodTimer = setTimeout(setBaseExpression, 900);
+            return true;
+        }
+
+        function reactToPet() {
+            face.className = 'face happy';
+            mouth.textContent = 'ω';
+            playBeep(660, 0.1, 'triangle');
+            const reply = petReplies[Math.floor(Math.random() * petReplies.length)];
+            say(reply, 1800);
+            clearTimeout(resetMoodTimer);
+            resetMoodTimer = setTimeout(setBaseExpression, 1300);
+        }
+
+        function moveEyes(clientX, clientY) {
+            if (isSleeping) return;
+            const maxMove = Math.min(window.innerWidth, window.innerHeight) * 0.09;
+            const x = (clientX / window.innerWidth - 0.5) * maxMove * 2;
+            const y = (clientY / window.innerHeight - 0.5) * maxMove * 2;
+            face.style.transform = `translate(${x}px, ${y}px)`;
+        }
+
+        // Piscar os olhos naturalmente
+        setInterval(() => {
+            if (isSleeping || face.classList.contains('happy')) return;
+            face.classList.add('blink');
+            setTimeout(() => face.classList.remove('blink'), 150);
+        }, 3800);
+
+        // Toque / Clique inicial
+        document.addEventListener('pointerdown', (e) => {
+            isPointerDown = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            petDistance = 0;
+            resetSleepTimer();
+            moveEyes(e.clientX, e.clientY);
+
+            if (wakeUp()) return;
+
+            face.className = 'face happy';
+            mouth.textContent = kittyMode ? 'ω' : '▽';
+            playBeep(540, 0.07);
+            clearTimeout(resetMoodTimer);
+            resetMoodTimer = setTimeout(setBaseExpression, 800);
+        });
+
+        // Seguir dedo/rato e detetar festinhas
+        document.addEventListener('pointermove', (e) => {
+            moveEyes(e.clientX, e.clientY);
+
+            if (isPointerDown) {
+                resetSleepTimer();
+                if (wakeUp()) return;
+
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                petDistance += Math.hypot(dx, dy);
+                lastX = e.clientX;
+                lastY = e.clientY;
+
+                if (petDistance > 120) {
+                    petDistance = 0;
+                    reactToPet();
+                }
+            }
+        });
+
+        document.addEventListener('pointerup', () => {
+            isPointerDown = false;
+        });
+
 
     <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:40;font-family:'Courier New',monospace;font-size:12px;opacity:0.85;flex-wrap:wrap;justify-content:center;max-width:95vw;">
       <a href="index.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Filipe (PC)</a>
