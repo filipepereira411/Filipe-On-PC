@@ -143,6 +143,7 @@
     <div class="nametag">SYS // FILIPE</div>
     <div id="speech" style="position:fixed;top:16%;color:#39ff14;font-size:clamp(16px,4vw,26px);text-shadow:0 0 15px #39ff14;opacity:0;transition:opacity .2s ease,transform .2s ease;transform:translateY(10px);text-align:center;padding:0 20px;pointer-events:none;z-index:15;"></div>
 
+    <video id="camBox" autoplay playsinline muted style="display:none;position:fixed;top:18px;right:18px;width:140px;height:105px;object-fit:cover;border:2px solid #39ff14;border-radius:10px;z-index:25;box-shadow:0 0 15px rgba(57,255,20,.35);background:#000;"></video>
     <div class="face" id="face">
         <div class="eyes">
             <div class="eye"></div>
@@ -156,6 +157,8 @@
         <button onclick="setMood('kitty')">Gatinho (:3)</button>
         <button onclick="setMood('happy')">Feliz</button>
         <button onclick="setMood('sleepy')">A dormir</button>
+        <button id="btnMic" onclick="toggleMic()">🎤 Ouvir</button>
+        <button id="btnCam" onclick="toggleCam()">📷 Câmara</button>
     </div>
 
     <script>
@@ -331,6 +334,77 @@
         // Reação inicial
         setTimeout(()=>{ say('Olá! Toca em mim :)', 2200); }, 600);
         resetSleepTimer();
+    
+        // --- Microfone (estilo Talking John: repete com voz engraçada) ---
+        let micStream=null, mediaRecorder=null, micChunks=[], micOn=false;
+        async function toggleMic(){
+            const btn = document.getElementById('btnMic');
+            if(micOn){ stopMic(); return; }
+            try{
+                micStream = await navigator.mediaDevices.getUserMedia({audio:true});
+                micChunks = [];
+                mediaRecorder = new MediaRecorder(micStream);
+                mediaRecorder.ondataavailable = e => { if(e.data.size>0) micChunks.push(e.data); };
+                mediaRecorder.onstop = () => { playBackFunny(); };
+                mediaRecorder.start();
+                micOn = true;
+                btn.textContent = '🛑 A gravar...';
+                say('Estou a ouvir...', 1200);
+                reactHappy('Fala comigo!');
+                // grava até 4s
+                setTimeout(()=>{ if(micOn) stopMic(); }, 4000);
+            }catch(err){
+                say('Sem microfone :(', 2000);
+                console.warn(err);
+            }
+        }
+        function stopMic(){
+            const btn = document.getElementById('btnMic');
+            micOn = false;
+            btn.textContent = '🎤 Ouvir';
+            try{ if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop(); }catch(e){}
+            try{ if(micStream) micStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+        }
+        function playBackFunny(){
+            if(!micChunks.length) return;
+            const blob = new Blob(micChunks, {type: micChunks[0].type || 'audio/webm'});
+            const url = URL.createObjectURL(blob);
+            const audio = new Audio(url);
+            audio.playbackRate = 1.35; // voz engraçada
+            audio.preservesPitch = false;
+            audio.onplay = () => { reactHappy('Ah ah!'); };
+            audio.onended = () => { URL.revokeObjectURL(url); setBaseExpression(); };
+            audio.play().catch(()=>{});
+        }
+
+        // --- Câmara ---
+        let camStream=null, camOn=false;
+        async function toggleCam(){
+            const btn = document.getElementById('btnCam');
+            const video = document.getElementById('camBox');
+            if(camOn){
+                camOn=false;
+                try{ if(camStream) camStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+                video.style.display='none';
+                video.srcObject=null;
+                btn.textContent='📷 Câmara';
+                say('Câmara desligada', 1200);
+                return;
+            }
+            try{
+                camStream = await navigator.mediaDevices.getUserMedia({video:true, audio:false});
+                video.srcObject = camStream;
+                video.style.display='block';
+                camOn=true;
+                btn.textContent='🛑 Câmara';
+                say('Estou a ver-te!', 1500);
+                reactHappy('Olá!');
+            }catch(err){
+                say('Sem câmara :(', 2000);
+                console.warn(err);
+            }
+        }
+
     </script>
 
     
