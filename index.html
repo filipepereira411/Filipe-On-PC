@@ -10,17 +10,11 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        :root {
-            --accent: #38bdf8;
-            --glow: rgba(56, 189, 248, 0.65);
-            --bg: #0b0f17;
-        }
-
         body {
             margin: 0;
-            height: 100dvh;
+            height: 100dvh; /* Adapta-se às barras dos navegadores móveis */
             width: 100vw;
-            background-color: var(--bg);
+            background-color: #111318;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -28,55 +22,29 @@
             overflow: hidden;
             font-family: 'Courier New', Courier, monospace;
             user-select: none;
-            touch-action: none;
-            cursor: grab;
+            touch-action: none; /* Evita que o ecrã arraste ao mover o dedo */
         }
 
-        body:active {
-            cursor: grabbing;
-        }
-
-        /* Efeito subtil de monitor CRT */
+        /* Efeito de ecrã antigo (CRT) */
         .crt-overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%);
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
             background-size: 100% 4px;
             pointer-events: none;
             z-index: 10;
         }
 
-        /* Etiqueta discreta no canto */
+        /* Etiqueta com o nome */
         .nametag {
             position: fixed;
             top: 20px;
-            left: 22px;
-            color: var(--accent);
-            font-size: clamp(13px, 2.8vw, 17px);
-            opacity: 0.4;
+            left: 20px;
+            color: #39ff14;
+            font-size: clamp(14px, 3vw, 18px);
+            opacity: 0.45;
             letter-spacing: 2px;
-            text-shadow: 0 0 10px var(--glow);
-            pointer-events: none;
-        }
-
-        /* Balão de fala do Filipe */
-        .speech {
-            position: fixed;
-            top: 17%;
-            color: var(--accent);
-            font-size: clamp(17px, 4.2vw, 26px);
-            text-shadow: 0 0 15px var(--glow);
-            opacity: 0;
-            transform: translateY(10px);
-            transition: opacity 0.25s ease, transform 0.25s ease;
-            text-align: center;
-            padding: 0 24px;
-            pointer-events: none;
-        }
-
-        .speech.visible {
-            opacity: 1;
-            transform: translateY(0);
+            text-shadow: 0 0 10px #39ff14;
         }
 
         .face {
@@ -84,7 +52,7 @@
             flex-direction: column;
             align-items: center;
             gap: 6vmin;
-            transition: transform 0.16s ease-out;
+            transition: transform 0.2s ease-out;
         }
 
         .eyes {
@@ -97,22 +65,22 @@
             height: 15vmin;
             max-width: 75px;
             max-height: 100px;
-            background-color: var(--accent);
+            background-color: #39ff14;
             border-radius: 50%;
-            box-shadow: 0 0 28px var(--glow);
-            transition: all 0.18s ease;
+            box-shadow: 0 0 25px #39ff14;
+            transition: all 0.2s ease;
         }
 
         .mouth {
             font-size: 12vmin;
             font-weight: bold;
-            color: var(--accent);
-            text-shadow: 0 0 22px var(--glow);
+            color: #39ff14;
+            text-shadow: 0 0 20px #39ff14;
             height: 12vmin;
             line-height: 12vmin;
         }
 
-        /* Expressões */
+        /* Estados/Expressões do Filipe */
         .blink .eye {
             height: 1.5vmin;
             border-radius: 5px;
@@ -130,19 +98,50 @@
             width: 12vmin;
             border-radius: 10px;
             margin-top: 6vmin;
-            opacity: 0.65;
+            opacity: 0.7;
         }
 
-        .surprised .eye {
-            transform: scale(1.18);
+        /* Botões responsivos no fundo */
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 15px;
+            width: 100%;
+            opacity: 0.35;
+            transition: opacity 0.3s;
+            z-index: 20;
+        }
+
+        .controls:hover, .controls:active {
+            opacity: 1;
+        }
+
+        button {
+            background: rgba(17, 19, 24, 0.8);
+            border: 1px solid #39ff14;
+            color: #39ff14;
+            padding: 8px 12px;
+            font-size: clamp(12px, 3vw, 15px);
+            cursor: pointer;
+            font-family: inherit;
+            border-radius: 6px;
+        }
+
+        button:hover, button:active {
+            background: #39ff14;
+            color: #111318;
         }
     </style>
 </head>
 <body>
 
     <div class="crt-overlay"></div>
-    <div class="nametag">FILIPE</div>
-    <div class="speech" id="speech"></div>
+    <div class="nametag">SYS // FILIPE</div>
+    <div id="speech" style="position:fixed;top:16%;color:#39ff14;font-size:clamp(16px,4vw,26px);text-shadow:0 0 15px #39ff14;opacity:0;transition:opacity .2s ease,transform .2s ease;transform:translateY(10px);text-align:center;padding:0 20px;pointer-events:none;z-index:15;"></div>
 
     <div class="face" id="face">
         <div class="eyes">
@@ -152,72 +151,59 @@
         <div class="mouth" id="mouth">◡</div>
     </div>
 
+    <div class="controls">
+        <button onclick="setMood('normal')">Normal</button>
+        <button onclick="setMood('kitty')">Gatinho (:3)</button>
+        <button onclick="setMood('happy')">Feliz</button>
+        <button onclick="setMood('sleepy')">A dormir</button>
+    </div>
+
     <script>
         const face = document.getElementById('face');
         const mouth = document.getElementById('mouth');
         const speech = document.getElementById('speech');
-
-        let isSleeping = false;
-        let kittyMode = false;
+        let currentMood = 'normal';
         let isPointerDown = false;
         let petDistance = 0;
-        let lastX = 0;
-        let lastY = 0;
-        let sleepTimer;
-        let speechTimer;
-        let resetMoodTimer;
-        let audioCtx;
+        let lastX = 0, lastY = 0;
+        let speechTimer, resetMoodTimer, sleepTimer;
+        let isSleeping = false;
 
-        const petReplies = [
-            "miau~ ♥",
-            "gosto tanto disso!",
-            "prrrrr...",
-            "hehe :3",
-            "mais festinhas!",
-            "que bom!"
+        const frases = [
+            'Olá! :3',
+            'Hehe, isso faz cócegas!',
+            'Estou aqui!',
+            'Toca outra vez!',
+            'Filipe presente!',
+            'Pronto para brincar!'
         ];
 
-        // Voz TTS suave em Português
-        function speakTTS(text) {
-            if (!('speechSynthesis' in window)) return;
-            try {
-                window.speechSynthesis.cancel();
-                const cleanText = text.replace(/[~♥:*<>]/g, '').replace('zZz', 'tenho sono');
-                const utterance = new SpeechSynthesisUtterance(cleanText);
-                utterance.lang = 'pt-PT';
-                utterance.pitch = 1.15;
-                utterance.rate = 1.05;
-                window.speechSynthesis.speak(utterance);
-            } catch (e) {}
-        }
-
-        // Bips eletrónicos suaves
-        function playBeep(freq = 520, duration = 0.09, type = 'sine') {
-            try {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === 'suspended') audioCtx.resume();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(freq * 1.35, audioCtx.currentTime + duration);
-                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch (e) {}
-        }
-
-        function say(text, duration = 2200) {
+        function say(text, ms=1800){
+            if(!speech) return;
             speech.textContent = text;
-            speech.classList.add('visible');
-            speakTTS(text);
+            speech.style.opacity = '1';
+            speech.style.transform = 'translateY(0)';
             clearTimeout(speechTimer);
-            speechTimer = setTimeout(() => {
-                speech.classList.remove('visible');
-            }, duration);
+            speechTimer = setTimeout(()=>{
+                speech.style.opacity='0';
+                speech.style.transform='translateY(10px)';
+            }, ms);
+        }
+
+        // Piscar os olhos aleatoriamente
+        setInterval(() => {
+            if (isSleeping) return;
+            if (face.classList.contains('happy')) return;
+            face.classList.add('blink');
+            setTimeout(() => { face.classList.remove('blink'); }, 150);
+        }, 3200);
+
+        function moveFace(clientX, clientY) {
+            if (isSleeping) return;
+            const maxMove = Math.min(window.innerWidth, window.innerHeight) * 0.09;
+            const x = (clientX / window.innerWidth - 0.5) * maxMove * 2;
+            const y = (clientY / window.innerHeight - 0.5) * maxMove * 2;
+            face.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
         }
 
         function setBaseExpression() {
@@ -226,101 +212,114 @@
                 face.classList.add('sleepy');
                 mouth.textContent = 'zZz';
                 face.style.transform = 'translate(0, 15px)';
+            } else if (currentMood === 'kitty') {
+                mouth.textContent = ':3';
+            } else if (currentMood === 'happy') {
+                face.classList.add('happy');
+                mouth.textContent = '^_^';
             } else {
-                mouth.textContent = kittyMode ? 'ω' : '◡';
+                mouth.textContent = 'o_o';
             }
         }
 
-        function resetSleepTimer() {
+        function resetSleepTimer(){
             clearTimeout(sleepTimer);
-            sleepTimer = setTimeout(() => {
+            sleepTimer = setTimeout(()=>{
                 isSleeping = true;
                 setBaseExpression();
-                say("tenho sono... vou descansar", 2500);
+                say('Zzz... tenho sono...', 2500);
             }, 15000);
         }
 
-        function wakeUp() {
-            if (!isSleeping) return false;
+        function wakeUp(){
+            if(!isSleeping) return false;
             isSleeping = false;
-            face.className = 'face surprised';
-            mouth.textContent = 'o';
-            playBeep(420, 0.12);
-            say("hm? acordei!", 1800);
-            clearTimeout(resetMoodTimer);
-            resetMoodTimer = setTimeout(setBaseExpression, 900);
+            currentMood = 'normal';
+            face.className = 'face';
+            mouth.textContent = 'o_o';
+            say('Hm? Acordei!', 1500);
+            resetSleepTimer();
             return true;
         }
 
-        function reactToPet() {
-            face.className = 'face happy';
-            mouth.textContent = 'ω';
-            playBeep(660, 0.1, 'triangle');
-            const reply = petReplies[Math.floor(Math.random() * petReplies.length)];
-            say(reply, 1800);
+        function reactHappy(msg){
             clearTimeout(resetMoodTimer);
-            resetMoodTimer = setTimeout(setBaseExpression, 1300);
+            face.className = 'face happy';
+            mouth.textContent = '^_^';
+            if(msg) say(msg, 1600);
+            resetMoodTimer = setTimeout(()=>{ setBaseExpression(); }, 1200);
         }
 
-        function moveEyes(clientX, clientY) {
-            if (isSleeping) return;
-            const maxMove = Math.min(window.innerWidth, window.innerHeight) * 0.09;
-            const x = (clientX / window.innerWidth - 0.5) * maxMove * 2;
-            const y = (clientY / window.innerHeight - 0.5) * maxMove * 2;
-            face.style.transform = `translate(${x}px, ${y}px)`;
-        }
-
-        // Piscar os olhos naturalmente
-        setInterval(() => {
-            if (isSleeping || face.classList.contains('happy')) return;
-            face.classList.add('blink');
-            setTimeout(() => face.classList.remove('blink'), 150);
-        }, 3800);
-
-        // Toque / Clique inicial
-        document.addEventListener('pointerdown', (e) => {
-            isPointerDown = true;
-            lastX = e.clientX;
-            lastY = e.clientY;
-            petDistance = 0;
-            resetSleepTimer();
-            moveEyes(e.clientX, e.clientY);
-
-            if (wakeUp()) return;
-
-            face.className = 'face happy';
-            mouth.textContent = kittyMode ? 'ω' : '▽';
-            playBeep(540, 0.07);
-            clearTimeout(resetMoodTimer);
-            resetMoodTimer = setTimeout(setBaseExpression, 800);
-        });
-
-        // Seguir dedo/rato e detetar festinhas
-        document.addEventListener('pointermove', (e) => {
-            moveEyes(e.clientX, e.clientY);
-
-            if (isPointerDown) {
+        // Rato
+        document.addEventListener('mousemove', (e) => {
+            moveFace(e.clientX, e.clientY);
+            if(isPointerDown){
                 resetSleepTimer();
-                if (wakeUp()) return;
-
+                if(wakeUp()) return;
                 const dx = e.clientX - lastX;
                 const dy = e.clientY - lastY;
                 petDistance += Math.hypot(dx, dy);
-                lastX = e.clientX;
-                lastY = e.clientY;
-
-                if (petDistance > 120) {
+                lastX = e.clientX; lastY = e.clientY;
+                if(petDistance > 120){
                     petDistance = 0;
-                    reactToPet();
+                    reactHappy(frases[Math.floor(Math.random()*frases.length)]);
                 }
             }
         });
 
-        document.addEventListener('pointerup', () => {
-            isPointerDown = false;
+        // Toque (mover)
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                const t = e.touches[0];
+                moveFace(t.clientX, t.clientY);
+                if(isPointerDown){
+                    resetSleepTimer();
+                    if(wakeUp()) return;
+                    const dx = t.clientX - lastX;
+                    const dy = t.clientY - lastY;
+                    petDistance += Math.hypot(dx, dy);
+                    lastX = t.clientX; lastY = t.clientY;
+                    if(petDistance > 90){
+                        petDistance = 0;
+                        reactHappy(frases[Math.floor(Math.random()*frases.length)]);
+                    }
+                }
+            }
+        }, { passive: true });
+
+        // Reagir ao toque/clique
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest && e.target.closest('button,a')) return;
+            isPointerDown = true;
+            lastX = e.clientX; lastY = e.clientY;
+            petDistance = 0;
+            resetSleepTimer();
+            moveFace(e.clientX, e.clientY);
+            if(wakeUp()) return;
+            reactHappy(frases[Math.floor(Math.random()*frases.length)]);
         });
 
+        document.addEventListener('pointerup', ()=>{ isPointerDown = false; petDistance = 0; });
+        document.addEventListener('pointercancel', ()=>{ isPointerDown = false; petDistance = 0; });
 
+        // Mudar o estado do Filipe
+        function setMood(mood) {
+            currentMood = mood;
+            isSleeping = (mood === 'sleepy');
+            resetSleepTimer();
+            setBaseExpression();
+            if(mood === 'sleepy') say('Zzz...', 2000);
+            if(mood === 'happy') say('Estou feliz!', 1500);
+            if(mood === 'kitty') say('Miau :3', 1500);
+            if(mood === 'normal') say('Olá!', 1200);
+        }
+
+        // Reação inicial
+        setTimeout(()=>{ say('Olá! Toca em mim :)', 2200); }, 600);
+        resetSleepTimer();
+    </script>
+
+    
     <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:40;font-family:'Courier New',monospace;font-size:12px;opacity:0.85;flex-wrap:wrap;justify-content:center;max-width:95vw;">
       <a href="index.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Filipe (PC)</a>
       <a href="filipe_o_gato.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Gato</a>
