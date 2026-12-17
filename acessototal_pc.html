@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <title>Filipe // Acesso Total ao PC</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin:0; padding:0; height:100%; }
+    body {
+      background:#0b0f17; color:#39ff14;
+      font-family:'Courier New', Courier, monospace;
+      display:flex; flex-direction:column; height:100vh; overflow:hidden;
+    }
+    header {
+      padding:10px 14px; border-bottom:1px solid #1f4a1f;
+      background:rgba(10,14,20,0.95); display:flex; align-items:center;
+      justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    header h1 { margin:0; font-size:15px; letter-spacing:1.5px; }
+    header .status { font-size:11px; opacity:.75; }
+    .bar {
+      padding:10px 14px; display:flex; gap:8px; flex-wrap:wrap;
+      border-bottom:1px solid #163016; background:#0e131c;
+    }
+    input[type=text] {
+      flex:1 1 340px; min-width:220px; background:#05070a; color:#39ff14;
+      border:1px solid #2e7a2e; border-radius:5px; padding:9px 10px;
+      font-family:inherit; font-size:13px; outline:none;
+    }
+    input[type=text]:focus { border-color:#39ff14; box-shadow:0 0 10px rgba(57,255,20,.25); }
+    button {
+      background:#111a12; color:#39ff14; border:1px solid #2e7a2e;
+      border-radius:5px; padding:8px 11px; cursor:pointer;
+      font-family:inherit; font-size:12px;
+    }
+    button:hover { background:#39ff14; color:#081008; }
+    button.ps { border-color:#4aa3ff; color:#7cc4ff; }
+    button.ps:hover { background:#4aa3ff; color:#04101c; }
+    button.danger { border-color:#ff6b6b; color:#ff8a8a; }
+    button.danger:hover { background:#ff6b6b; color:#180404; }
+    .quick {
+      padding:8px 14px; display:flex; gap:6px; flex-wrap:wrap;
+      border-bottom:1px solid #163016; background:#0a0f16;
+    }
+    .quick button { font-size:11px; padding:5px 9px; opacity:.85; }
+    .opts { display:flex; align-items:center; gap:6px; font-size:11px; opacity:.8; }
+    pre {
+      flex:1; margin:0; padding:14px; overflow:auto; white-space:pre-wrap;
+      word-break:break-word; font-size:12.5px; line-height:1.45;
+      background:#070a0e;
+    }
+    .err { color:#ff8a8a; }
+    .ok { color:#9fe8ff; }
+    .warn {
+      margin:10px 14px; padding:10px 12px; border:1px solid #7a5a1f;
+      background:#1a1408; color:#ffd479; border-radius:6px; font-size:12px;
+    }
+    footer { padding:8px 14px; border-top:1px solid #163016; font-size:11px; opacity:.6; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SYS // FILIPE — ACESSO TOTAL AO PC</h1>
+    <span class="status" id="status">A detetar motor...</span>
+  </header>
+
+  <div class="warn" id="warn" style="display:none;">
+    Este modo precisa de HTA (Windows). Fecha esta página e abre <strong>acessototal_pc.hta</strong>.
+  </div>
+
+  <div class="bar">
+    <input type="text" id="cmd" placeholder="Comando CMD... ex: dir C:\Users\JCPereira" onkeydown="if(event.key==='Enter') runCmd()">
+    <button onclick="runCmd()">▶ CMD</button>
+    <button class="ps" onclick="runPS()">▶ PowerShell</button>
+    <label class="opts"><input type="checkbox" id="confirm" checked> confirmar</label>
+    <button class="danger" onclick="clearOut()">Limpar</button>
+  </div>
+
+  <div class="quick">
+    <button onclick="quick('whoami')">whoami</button>
+    <button onclick="quick('ipconfig /all')">ipconfig</button>
+    <button onclick="quick('tasklist')">processos</button>
+    <button onclick="quick('dir /b C:\\Users\\JCPereira\\Desktop')">desktop</button>
+    <button onclick="quick('systeminfo')">systeminfo</button>
+    <button class="ps" onclick="quickPS('Get-Date')">data PS</button>
+    <button class="ps" onclick="quickPS('Get-Process | Select-Object -First 15')">processos PS</button>
+    <button onclick="openFilipe()">↩ Voltar ao Filipe</button>
+  </div>
+
+  <pre id="out">Filipe pronto. Escreve um comando ou escolhe um atalho acima.
+</pre>
+
+  <footer>Local • somente neste PC • não é acesso remoto</footer>
+
+  <script>
+    const out = document.getElementById('out');
+    const input = document.getElementById('cmd');
+    let shell = null;
+    let hta = false;
+
+    try {
+      shell = new ActiveXObject('WScript.Shell');
+      hta = true;
+      document.getElementById('status').textContent = 'HTA ativo // CMD + PowerShell disponíveis';
+    } catch (e) {
+      document.getElementById('status').textContent = 'Browser normal // sem permissão de comandos';
+      document.getElementById('warn').style.display = 'block';
+    }
+
+    function log(txt, cls) {
+      const span = document.createElement('span');
+      if (cls) span.className = cls;
+      span.textContent = txt;
+      out.appendChild(span);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function clearOut() { out.textContent = ''; }
+
+    function say(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'pt-PT'; u.rate = 1.05; u.pitch = 1.1;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function needConfirm(cmd) {
+      if (!document.getElementById('confirm').checked) return true;
+      return confirm('Executar no PC:\n\n' + cmd);
+    }
+
+    function readStream(st) {
+      let s = '';
+      while (!st.AtEndOfStream) s += st.ReadLine() + '\n';
+      return s;
+    }
+
+    function execCmd(cmd) {
+      const e = shell.Exec('cmd.exe /c ' + cmd);
+      let o = readStream(e.StdOut);
+      let er = readStream(e.StdErr);
+      return o + (er ? '\n[STDERR]\n' + er : '');
+    }
+
+    function execPS(cmd) {
+      // Via stdin evita problemas de aspas
+      const e = shell.Exec('powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -');
+      e.StdIn.Write(cmd + '\r\n');
+      e.StdIn.Close();
+      let o = readStream(e.StdOut);
+      let er = readStream(e.StdErr);
+      return o + (er ? '\n[STDERR]\n' + er : '');
+    }
+
+    function showResult(cmd, result) {
+      log('\n> ' + cmd + '\n', 'ok');
+      log(result || '(sem saída)\n');
+      say('Comando terminado');
+    }
+
+    function runCmd() {
+      if (!hta) { alert('Abre o ficheiro .hta para ter acesso ao PC.'); return; }
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      if (!needConfirm(cmd)) return;
+      try { showResult(cmd, execCmd(cmd)); }
+      catch (e) { log('\n[ERRO] ' + e.message + '\n', 'err'); }
+    }
+
+    function runPS() {
+      if (!hta) { alert('Abre o ficheiro .hta para ter acesso ao PC.'); return; }
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      if (!needConfirm('PowerShell: ' + cmd)) return;
+      try { showResult('powershell: ' + cmd, execPS(cmd)); }
+      catch (e) { log('\n[ERRO] ' + e.message + '\n', 'err'); }
+    }
+
+    function quick(cmd) { input.value = cmd; runCmd(); }
+    function quickPS(cmd) { input.value = cmd; runPS(); }
+
+    function openFilipe() {
+      if (hta) { window.location.href = 'Filipe.hta'; }
+      else { window.location.href = 'index.html'; }
+    }
+  </script>
+</body>
+</html>
