@@ -178,11 +178,25 @@
             'Pronto para brincar!'
         ];
 
+        function speakTTS(text){
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const clean = String(text).replace(/[:3_^ozZ~<>]/g,'').replace('...','');
+                const u = new SpeechSynthesisUtterance(clean);
+                u.lang = 'pt-PT';
+                u.rate = 1.05;
+                u.pitch = 1.1;
+                window.speechSynthesis.speak(u);
+            } catch(e) {}
+        }
+
         function say(text, ms=1800){
             if(!speech) return;
             speech.textContent = text;
             speech.style.opacity = '1';
             speech.style.transform = 'translateY(0)';
+            speakTTS(text);
             clearTimeout(speechTimer);
             speechTimer = setTimeout(()=>{
                 speech.style.opacity='0';
