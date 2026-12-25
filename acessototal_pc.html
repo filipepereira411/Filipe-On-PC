@@ -17,7 +17,7 @@
       justify-content:space-between; gap:10px; flex-wrap:wrap;
     }
     header h1 { margin:0; font-size:15px; letter-spacing:1.5px; }
-    header .status { font-size:11px; opacity:.75; }
+    header .status { font-size:11px; opacity:.8; }
     .bar {
       padding:10px 14px; display:flex; gap:8px; flex-wrap:wrap;
       border-bottom:1px solid #163016; background:#0e131c;
@@ -61,12 +61,10 @@
 <body>
   <header>
     <h1>SYS // FILIPE — ACESSO TOTAL AO PC</h1>
-    <span class="status" id="status">A detetar motor...</span>
+    <span class="status" id="status">A ligar ao servidor local...</span>
   </header>
 
-  <div class="warn" id="warn" style="display:none;">
-    Este modo precisa de HTA (Windows). Fecha esta página e abre <strong>acessototal_pc.hta</strong>.
-  </div>
+  <div class="warn" id="warn" style="display:none;"></div>
 
   <div class="bar">
     <input type="text" id="cmd" placeholder="Comando CMD... ex: dir C:\Users\JCPereira" onkeydown="if(event.key==='Enter') runCmd()">
@@ -87,25 +85,20 @@
     <button onclick="openFilipe()">↩ Voltar ao Filipe</button>
   </div>
 
-  <pre id="out">Filipe pronto. Escreve um comando ou escolhe um atalho acima.
+  <pre id="out">A ligar ao servidor local do Filipe...
 </pre>
 
-  <footer>Local • somente neste PC • não é acesso remoto</footer>
+  <footer>Local • 127.0.0.1 • sem dependências • arranca com: node server.js</footer>
 
   <script>
     const out = document.getElementById('out');
     const input = document.getElementById('cmd');
-    let shell = null;
-    let hta = false;
-
-    try {
-      shell = new ActiveXObject('WScript.Shell');
-      hta = true;
-      document.getElementById('status').textContent = 'HTA ativo // CMD + PowerShell disponíveis';
-    } catch (e) {
-      document.getElementById('status').textContent = 'Browser normal // sem permissão de comandos';
-      document.getElementById('warn').style.display = 'block';
-    }
+    const status = document.getElementById('status');
+    const warn = document.getElementById('warn');
+    const API = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? location.origin
+      : 'http://127.0.0.1:3011';
+    let online = false;
 
     function log(txt, cls) {
       const span = document.createElement('span');
@@ -114,7 +107,6 @@
       out.appendChild(span);
       out.scrollTop = out.scrollHeight;
     }
-
     function clearOut() { out.textContent = ''; }
 
     function say(text) {
@@ -127,65 +119,70 @@
       } catch (e) {}
     }
 
+    async function checkServer() {
+      try {
+        const r = await fetch(API + '/api/status', { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        online = true;
+        status.textContent = 'Servidor ativo // ' + j.user + '@' + j.host;
+        warn.style.display = 'none';
+        out.textContent = 'Servidor local pronto: ' + API + '\nUtilizador: ' + j.user + '\nPasta: ' + j.cwd + '\n\nEscreve um comando ou escolhe um atalho.\n';
+        say('Acesso ao PC autorizado');
+      } catch (e) {
+        online = false;
+        status.textContent = 'Servidor desligado';
+        warn.style.display = 'block';
+        warn.innerHTML = '<strong>Servidor não encontrado.</strong> Abre uma consola na pasta do projeto e corre: <strong>node server.js</strong> (ou <strong>npm start</strong>). Depois clica em <strong>Tentar ligar</strong>. <button onclick="checkServer()" style="margin-left:8px;">Tentar ligar</button>';
+        out.textContent = 'Não é possível executar comandos sem o servidor local.\nArranca: node server.js\n';
+      }
+    }
+
     function needConfirm(cmd) {
       if (!document.getElementById('confirm').checked) return true;
       return confirm('Executar no PC:\n\n' + cmd);
     }
 
-    function readStream(st) {
-      let s = '';
-      while (!st.AtEndOfStream) s += st.ReadLine() + '\n';
-      return s;
-    }
-
-    function execCmd(cmd) {
-      const e = shell.Exec('cmd.exe /c ' + cmd);
-      let o = readStream(e.StdOut);
-      let er = readStream(e.StdErr);
-      return o + (er ? '\n[STDERR]\n' + er : '');
-    }
-
-    function execPS(cmd) {
-      // Via stdin evita problemas de aspas
-      const e = shell.Exec('powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -');
-      e.StdIn.Write(cmd + '\r\n');
-      e.StdIn.Close();
-      let o = readStream(e.StdOut);
-      let er = readStream(e.StdErr);
-      return o + (er ? '\n[STDERR]\n' + er : '');
-    }
-
-    function showResult(cmd, result) {
-      log('\n> ' + cmd + '\n', 'ok');
-      log(result || '(sem saída)\n');
-      say('Comando terminado');
+    async function post(endpoint, cmd) {
+      try {
+        const r = await fetch(API + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cmd })
+        });
+        const j = await r.json();
+        log('\n> ' + cmd + '\n', 'ok');
+        if (j.stdout) log(j.stdout);
+        if (j.stderr) log('[STDERR]\n' + j.stderr, 'err');
+        log('\n[código: ' + j.code + ']\n', j.code === 0 ? 'ok' : 'err');
+        say('Comando terminado');
+      } catch (e) {
+        log('\n[ERRO] ' + e.message + '\n', 'err');
+        say(' Erro');
+      }
     }
 
     function runCmd() {
-      if (!hta) { alert('Abre o ficheiro .hta para ter acesso ao PC.'); return; }
       const cmd = input.value.trim();
       if (!cmd) return;
+      if (!online) { log('\nServidor desligado. Arranca node server.js\n', 'err'); return; }
       if (!needConfirm(cmd)) return;
-      try { showResult(cmd, execCmd(cmd)); }
-      catch (e) { log('\n[ERRO] ' + e.message + '\n', 'err'); }
+      post('/api/cmd', cmd);
     }
 
     function runPS() {
-      if (!hta) { alert('Abre o ficheiro .hta para ter acesso ao PC.'); return; }
       const cmd = input.value.trim();
       if (!cmd) return;
+      if (!online) { log('\nServidor desligado. Arranca node server.js\n', 'err'); return; }
       if (!needConfirm('PowerShell: ' + cmd)) return;
-      try { showResult('powershell: ' + cmd, execPS(cmd)); }
-      catch (e) { log('\n[ERRO] ' + e.message + '\n', 'err'); }
+      post('/api/ps', cmd);
     }
 
     function quick(cmd) { input.value = cmd; runCmd(); }
     function quickPS(cmd) { input.value = cmd; runPS(); }
+    function openFilipe() { window.location.href = 'index.html'; }
 
-    function openFilipe() {
-      if (hta) { window.location.href = 'Filipe.hta'; }
-      else { window.location.href = 'index.html'; }
-    }
+    checkServer();
   </script>
 </body>
 </html>
