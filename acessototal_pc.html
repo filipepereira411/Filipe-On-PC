@@ -56,6 +56,12 @@
       background:#1a1408; color:#ffd479; border-radius:6px; font-size:12px;
     }
     footer { padding:8px 14px; border-top:1px solid #163016; font-size:11px; opacity:.6; }
+    .mode-pills { display:flex; gap:6px; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid #163016; background:#0a0f16; }
+    .mode-pills button.active { background:#39ff14; color:#081008; font-weight:bold; }
+    .mode-pills button.ps.active { background:#4aa3ff; color:#04101c; }
+    .mode-pills button.sim.active { background:#ffd479; color:#1a1408; border-color:#7a5a1f; }
+    .mode-pills a, .mode-pills .launch { background:#1a1408; color:#ffd479; border:1px solid #7a5a1f; text-decoration:none; }
+    .mode-pills a:hover, .mode-pills .launch:hover { background:#ffd479; color:#1a1408; }
   </style>
 </head>
 <body>
@@ -65,6 +71,15 @@
   </header>
 
   <div class="warn" id="warn" style="display:none;"></div>
+
+  <div class="mode-pills" id="modePills">
+    <button class="sim" id="pmSim" onclick="setConsoleMode('sim')">🔶 Modo simulação</button>
+    <button id="pmCmd" onclick="setConsoleMode('cmd')">▶ CMD (real)</button>
+    <button class="ps" id="pmPs" onclick="setConsoleMode('ps')">▶ PowerShell (real)</button>
+    <a href="server-integrado.js" download="server-integrado.js" id="btnServer">⬇ Servidor integrado (sem dependências)</a>
+    <button class="launch" onclick="downloadLauncher()">⚡ Arrancar em 1 clique</button>
+    <span style="font-size:11px;opacity:.6;align-self:center;margin-left:6px">outros modos (direção ao real) → <a href="index.html" style="color:#39ff14">Filipe (PC)</a></span>
+  </div>
 
   <div class="bar">
     <input type="text" id="cmd" placeholder="Comando CMD... ex: dir C:\Users\JCPereira" onkeydown="if(event.key==='Enter') runCmd()">
@@ -88,7 +103,7 @@
   <pre id="out">A ligar ao servidor local do Filipe...
 </pre>
 
-  <footer>Local • 127.0.0.1 • sem dependências • arranca com: node server.js</footer>
+  <footer>Local • 127.0.0.1 • servidor integrado sem dependências • Arrancar-Filipe.cmd ou node server-integrado.js</footer>
 
   <script>
     const out = document.getElementById('out');
@@ -99,6 +114,26 @@
       ? location.origin
       : 'http://127.0.0.1:3011';
     let online = false;
+    let consoleMode = new URLSearchParams(location.search).get('modo') === 'real' ? 'cmd' : 'sim';
+
+    function setConsoleMode(m){
+      consoleMode = m;
+      ['sim','cmd','ps'].forEach(x=>{
+        const b = document.getElementById('pm' + x[0].toUpperCase() + x.slice(1));
+        if(b) b.classList.toggle('active', x === m);
+      });
+      document.getElementById('cmd').placeholder = m === 'sim'
+        ? 'Simulação (não executa nada)... ex: dir C:\\Users\\JCPereira'
+        : (m === 'ps' ? 'Comando PowerShell (real)... ex: Get-Date' : 'Comando CMD (real)... ex: dir C:\\Users\\JCPereira');
+      if(m === 'sim') log('\n[modo simulação] Os comandos não são executados no PC.\n', 'warn');
+      else if(!online) log('\n[' + (m === 'ps' ? 'PowerShell' : 'CMD') + ' (real)] Servidor local desligado — arranca node server.js\n', 'err');
+    }
+    function simulate(cmd){
+      log('\n> ' + cmd + '\n', 'ok');
+      log('[SIMULAÇÃO] ' + cmd + ' — saída simulada, nenhum comando foi executado no PC.\n'
+        + 'Para executar a sério, escolhe ▶ CMD (real) ou ▶ PowerShell (real) com node server.js ativo.\n');
+      say('Modo simulação');
+    }
 
     function log(txt, cls) {
       const span = document.createElement('span');
@@ -133,9 +168,28 @@
         online = false;
         status.textContent = 'Servidor desligado';
         warn.style.display = 'block';
-        warn.innerHTML = '<strong>Servidor não encontrado.</strong> Abre uma consola na pasta do projeto e corre: <strong>node server.js</strong> (ou <strong>npm start</strong>). Depois clica em <strong>Tentar ligar</strong>. <button onclick="checkServer()" style="margin-left:8px;">Tentar ligar</button>';
-        out.textContent = 'Não é possível executar comandos sem o servidor local.\nArranca: node server.js\n';
+        warn.innerHTML = '<strong>Servidor integrado ainda não está a correr.</strong> Para comandos reais, clica em <strong>⬇ Servidor integrado</strong> e <strong>⚡ Arrancar em 1 clique</strong> (Node puro, sem dependências e sem servidor externo). A ligação faz-se sozinha assim que arrancar. <button onclick="checkServer()" style="margin-left:8px;">Tentar ligar</button>';
+        out.textContent = 'Sem servidor integrado ativo.\n1) ⬇ Descarrega server-integrado.js\n2) ⚡ Arrancar em 1 clique (Arrancar-Filipe.cmd)\n3) A ligação é automática.\nEnquanto isso podes usar 🔶 Modo simulação.\n';
+        if (consoleMode !== 'sim') setTimeout(checkServer, 3000);
       }
+    }
+
+    function downloadLauncher(){
+      const txt = [
+        '@echo off',
+        'cd /d "%~dp0"',
+        'where node >nul 2>nul',
+        'if errorlevel 1 (echo Node.js nao encontrado. Instala em https://nodejs.org & pause & exit /b 1)',
+        'start "" "http://127.0.0.1:3011/acessototal_pc.html?modo=real"',
+        'node "%~dp0server-integrado.js"',
+        'pause'
+      ].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([txt], { type:'application/bat' }));
+      a.download = 'Arrancar-Filipe.cmd';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      log('\n[Arrancar-Filipe.cmd] descarregado. Guarda-os na MESMA pasta que server-integrado.js e faz duplo clique.\n', 'ok');
     }
 
     function needConfirm(cmd) {
@@ -165,6 +219,7 @@
     function runCmd() {
       const cmd = input.value.trim();
       if (!cmd) return;
+      if (consoleMode === 'sim') { simulate(cmd); return; }
       if (!online) { log('\nServidor desligado. Arranca node server.js\n', 'err'); return; }
       if (!needConfirm(cmd)) return;
       post('/api/cmd', cmd);
@@ -173,6 +228,7 @@
     function runPS() {
       const cmd = input.value.trim();
       if (!cmd) return;
+      if (consoleMode === 'sim') { simulate('PowerShell: ' + cmd); return; }
       if (!online) { log('\nServidor desligado. Arranca node server.js\n', 'err'); return; }
       if (!needConfirm('PowerShell: ' + cmd)) return;
       post('/api/ps', cmd);
@@ -182,6 +238,7 @@
     function quickPS(cmd) { input.value = cmd; runPS(); }
     function openFilipe() { window.location.href = 'index.html'; }
 
+    setConsoleMode(consoleMode);
     checkServer();
   </script>
 </body>
