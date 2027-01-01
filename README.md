@@ -1,6 +1,6 @@
-# Filipe On PC
+# Filipe-On-PC
 
-Site principal (unificado): https://filipe-onpc.vercel.app/
+**Nome único e canónico: `Filipe-On-PC`** — repo `filipepereira411/Filipe-On-PC`, site https://filipe-onpc.vercel.app/. Só este reina; os nomes/espelhos antigos ficam como histórico secundário.
 
 Este repositório usa **HTML + Node** — sem `.hta` ou `.exe`. Para comandos reais há um **servidor integrado sem dependências** (`server-integrado.js`, Node puro) que se descarrega do próprio site e arranca com 1 clique (`Arrancar-Filipe.cmd`), sem servidor externo nem `npm install`.
 
@@ -36,7 +36,7 @@ O servidor escuta só em `127.0.0.1:3011` (não acessível de outros PCs). Para 
 
 Não há `.apk`. No Android, abre o site e escolhe **“Adicionar ao ecrã principal”**.
 
-Variantes/espelhos anteriores:
+Histórico (espelhos anteriores, não canónicos):
 - https://filipeonpc.vercel.app/
 - https://filipeogato.vercel.app/
 
