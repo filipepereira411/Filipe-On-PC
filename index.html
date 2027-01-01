@@ -147,6 +147,15 @@
         .perm-btns button.yes{background:#39ff14;color:#081008;font-weight:bold;}
         .perm-btns button.no{border-color:#ff6b6b;color:#ff9a9a;}
 
+        /* Barra de modos: simulação -> real -> CMD (real) */
+        .modebar{position:fixed;top:52px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;z-index:30;font-family:'Courier New',monospace;font-size:11px;max-width:95vw;}
+        .modebar button{padding:6px 10px;font-size:11px;opacity:.85;}
+        .modebar button.active{background:#39ff14;color:#081008;font-weight:bold;opacity:1;}
+        #modeStatus{color:#ffd479;letter-spacing:1px;font-size:11px;padding:4px 8px;border:1px solid #7a5a1f;border-radius:5px;background:rgba(26,20,8,.9);}
+        .mode-hint{opacity:.6;font-size:10px;}
+        body[data-modo="real"] .nametag{color:#ffd479;text-shadow:0 0 10px #ffd479;}
+        body[data-modo="cmd"] .nametag{color:#7cc4ff;text-shadow:0 0 10px #4aa3ff;}
+
     </style>
 </head>
 <body>
@@ -164,6 +173,13 @@
 
     <div class="crt-overlay"></div>
     <div class="nametag">SYS // FILIPE</div>
+    <div class="modebar" id="modebar">
+      <span id="modeStatus">MODO: SIMULAÇÃO</span>
+      <button id="mSim" class="active" onclick="setMode('sim')">🔶 Simulação</button>
+      <button id="mReal" onclick="setMode('real')">🟢 Modo real</button>
+      <button id="mCmd" onclick="setMode('cmd')">▶ CMD (real)</button>
+      <span class="mode-hint">outros modos ↓ (direção ao real)</span>
+    </div>
     <div id="speech" style="position:fixed;top:16%;color:#39ff14;font-size:clamp(16px,4vw,26px);text-shadow:0 0 15px #39ff14;opacity:0;transition:opacity .2s ease,transform .2s ease;transform:translateY(10px);text-align:center;padding:0 20px;pointer-events:none;z-index:15;"></div>
 
     <video id="camBox" autoplay playsinline muted style="display:none;position:fixed;top:18px;right:18px;width:140px;height:105px;object-fit:cover;border:2px solid #39ff14;border-radius:10px;z-index:25;box-shadow:0 0 15px rgba(57,255,20,.35);background:#000;"></video>
@@ -358,11 +374,48 @@
         setTimeout(()=>{ say('Olá! Toca em mim :)', 2200); }, 600);
         resetSleepTimer();
     
+        // --- Modos: simulação / real / CMD (real) / outros (direção ao real) ---
+        let currentMode = 'sim';
+        let pendingMode = 'real';
+        let realAuthorized = false;
+        function localAPI(){
+            return (location.protocol === 'http:' || location.protocol === 'https:')
+                ? location.origin : 'http://127.0.0.1:3011';
+        }
+        async function serverOnline(){
+            try { const r = await fetch(localAPI() + '/api/status', { cache:'no-store' }); return r.ok; }
+            catch(e) { return false; }
+        }
+        function updateModeUI(){
+            document.body.dataset.modo = currentMode;
+            document.getElementById('modeStatus').textContent =
+                { sim:'MODO: SIMULAÇÃO', real:'MODO: REAL', cmd:'MODO: CMD (REAL)' }[currentMode] || 'MODO: SIMULAÇÃO';
+            ['sim','real','cmd'].forEach(m=>{
+                const b = document.getElementById('m' + m[0].toUpperCase() + m.slice(1));
+                if(b) b.classList.toggle('active', currentMode === m);
+            });
+        }
+        function setMode(mode){
+            if(mode === 'sim'){
+                currentMode = 'sim';
+                updateModeUI();
+                say('Modo simulação: nada mexe no PC.', 1800);
+                return;
+            }
+            pendingMode = mode;
+            abrirPermissao(mode);
+        }
+
         // --- Microfone (estilo Talking John: repete com voz engraçada) ---
         let micStream=null, mediaRecorder=null, micChunks=[], micOn=false;
         async function toggleMic(){
             const btn = document.getElementById('btnMic');
             if(micOn){ stopMic(); return; }
+            if(currentMode === 'sim'){
+                say('[Simulação] Ouviria o microfone e repetiria com voz engraçada :3', 2600);
+                reactHappy('Simulação!');
+                return;
+            }
             try{
                 micStream = await navigator.mediaDevices.getUserMedia({audio:true});
                 micChunks = [];
@@ -405,6 +458,10 @@
         async function toggleCam(){
             const btn = document.getElementById('btnCam');
             const video = document.getElementById('camBox');
+            if(currentMode === 'sim'){
+                say('[Simulação] Abriria a câmara aqui (sem acesso real).', 2400);
+                return;
+            }
             if(camOn){
                 camOn=false;
                 try{ if(camStream) camStream.getTracks().forEach(t=>t.stop()); }catch(e){}
@@ -430,7 +487,8 @@
 
     
         // --- Pedido de autorização de acesso ao PC (ai, John Dog!) ---
-        function abrirPermissao(){
+        function abrirPermissao(modo){
+            pendingMode = modo || 'real';
             var el = document.getElementById('permOverlay');
             if(el) el.classList.add('open');
             say('Posso aceder a todo o PC?', 2500);
@@ -439,19 +497,30 @@
             var el = document.getElementById('permOverlay');
             if(el) el.classList.remove('open');
         }
-        function respostaPerm(ok){
+        async function respostaPerm(ok){
             fecharPermissao();
-            if(ok){
-                say('A abrir a consola local do PC!', 2400);
-                setTimeout(abrirAcessoTotal, 500);
-            } else {
-                say('Sem acesso. Fico só a brincar :)', 2200);
+            if(!ok){
+                currentMode = 'sim'; updateModeUI();
+                say('Sem acesso. Fico em modo simulação :)', 2200);
+                return;
             }
+            realAuthorized = true;
+            const online = await serverOnline();
+            if(pendingMode === 'cmd'){
+                currentMode = online ? 'cmd' : 'sim'; updateModeUI();
+                say(online ? 'A abrir consola CMD (real)!' : 'A abrir a consola: descarrega o servidor integrado para comandos reais!', 2800);
+                setTimeout(abrirAcessoTotal, 500);
+                return;
+            }
+            currentMode = 'real'; updateModeUI();
+            if(online) say('Modo real ativo: PC, microfone e câmara!', 2600);
+            else say('Modo real ativo (microfone/câmara). Para comandos reais usa ▶ CMD (real) e o servidor integrado', 3400);
         }
         function abrirAcessoTotal(){
-            window.location.href = 'acessototal_pc.html';
+            window.location.href = 'acessototal_pc.html?modo=real';
         }
-        setTimeout(abrirPermissao, 1000);
+        updateModeUI();
+        setTimeout(()=>{ abrirPermissao('real'); }, 1000);
 
     </script>
 
@@ -460,7 +529,7 @@
       <a href="index.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Filipe (PC)</a>
       <a href="filipe_o_gato.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Gato</a>
       <a href="Filipe.html" style="color:#39ff14;border:1px solid #39ff14;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(17,19,24,0.9);">Simples</a>
-      <a href="#" onclick="abrirPermissao();return false;" style="color:#ffd479;border:1px solid #7a5a1f;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(26,20,8,0.9);">Acesso PC</a>
+      <a href="#" onclick="abrirPermissao('cmd');return false;" style="color:#ffd479;border:1px solid #7a5a1f;padding:5px 10px;border-radius:5px;text-decoration:none;background:rgba(26,20,8,0.9);">Acesso PC</a>
     </div>
 
 </body>
